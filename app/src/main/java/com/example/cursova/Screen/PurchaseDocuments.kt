@@ -1,5 +1,7 @@
 package com.example.cursova.Screen
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,17 +33,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import com.example.cursova.R
 import com.example.cursova.purchase.PurchaseDocument
 import com.example.cursova.viewModel.PurchaseDocumentViewModel
+import com.opencsv.CSVWriter
+import java.io.File
+import java.io.FileWriter
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -49,7 +57,8 @@ import java.util.Locale
 @Composable
 fun PurchaseDocuments(
     navController: NavController,
-    viewModel: PurchaseDocumentViewModel = hiltViewModel()
+    viewModel: PurchaseDocumentViewModel = hiltViewModel(),
+    context: Context = LocalContext.current
 ) {
     val purchaseDocuments by viewModel.purchaseDocuments.collectAsStateWithLifecycle()
 
@@ -70,6 +79,63 @@ fun PurchaseDocuments(
         }
     }
 
+    // Функция для экспорта документов в CSV
+    fun exportPurchaseDocumentsToCSV(): File {
+        val csvFile = File(context.getExternalFilesDir(null), "purchase_documents_${System.currentTimeMillis()}.csv")
+        val writer = FileWriter(csvFile)
+        val csvWriter = CSVWriter(writer)
+
+        // Записываем заголовки
+        csvWriter.writeNext(
+            arrayOf(
+                "Номер документа",
+                "Дата создания",
+                "Поставщик",
+                "Товары",
+                "Сумма к оплате"
+            )
+        )
+
+        // Записываем данные
+        sortedPurchaseDocuments.forEach { document ->
+            val documentSum = document.items.lines().sumOf { line ->
+                val parts = line.split(", ")
+                val quantity = parts.find { it.startsWith("Количество:") }?.split(": ")?.get(1)?.toIntOrNull() ?: 0
+                val price = parts.find { it.startsWith("Цена:") }?.split(": ")?.get(1)?.toDoubleOrNull() ?: 0.0
+                quantity * price
+            }
+            csvWriter.writeNext(
+                arrayOf(
+                    document.documentNumber,
+                    SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(document.creationDate)),
+                    document.supplierName,
+                    document.items.replace("\n", " | "), // Заменяем переносы строк для удобства
+                    documentSum.toString()
+                )
+            )
+        }
+
+        csvWriter.close()
+        return csvFile
+    }
+
+    // Функция для отправки файла
+    fun shareCSVFile(file: File) {
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            file
+        )
+
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/csv"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        context.startActivity(Intent.createChooser(shareIntent, "Отправить файл"))
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -80,6 +146,13 @@ fun PurchaseDocuments(
                     }
                 },
                 actions = {
+
+                    IconButton(onClick = {
+                        val csvFile = exportPurchaseDocumentsToCSV()
+                        shareCSVFile(csvFile)
+                    }) {
+                        Icon(Icons.Default.Share, contentDescription = "Export")
+                    }
                     IconButton(onClick = { navController.navigate(Screens.AddPurchaseDocuments.route) }) {
                         Icon(Icons.Default.Add, contentDescription = "Add")
                     }
@@ -118,7 +191,15 @@ fun PurchaseDocuments(
                     }
                 }
                 // Отображаем общую сумму всех товаров
-
+//                Text(
+//                    text = "Общая сумма всех товаров: $totalSumAll руб.",
+//                    style = MaterialTheme.typography.bodyLarge,
+//                    fontWeight = FontWeight.Bold,
+//                    modifier = Modifier
+//                        .fillMaxWidth()
+//                        .padding(16.dp),
+//                    textAlign = TextAlign.End
+//                )
             }
         }
     }
@@ -171,7 +252,7 @@ fun PurchaseDocumentCard(
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Text(
-                        text = "Товары:\n${purchaseDocument.items}",
+                        text = "Товары:${purchaseDocument.items}",
                         style = MaterialTheme.typography.bodyMedium,
                         softWrap = true,
                         overflow = TextOverflow.Visible

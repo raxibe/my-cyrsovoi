@@ -9,5 +9,6 @@ data class WriteOffDocument(
     val documentNumber: String,
     val creationDate: Long,
     val fixedAssetId: Int, // ID основного средства
-    val reason: String // Причина списания
+    val reason: String, // Причина списания
+
 )

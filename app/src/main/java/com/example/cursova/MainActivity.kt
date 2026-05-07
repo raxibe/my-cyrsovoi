@@ -2,6 +2,7 @@ package com.example.cursova
 
 import FirstScreen
 import android.os.Bundle
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -80,6 +81,7 @@ import com.example.cursova.Screen.Responsible
 import com.example.cursova.Screen.Screens
 
 import com.example.cursova.Screen.ServiceCenter
+import com.example.cursova.Screen.SplashScreen
 import com.example.cursova.Screen.Supplier
 import com.example.cursova.Screen.WarehouseManagement
 import com.example.cursova.Screen.WriteOffDocuments
@@ -89,12 +91,19 @@ import com.example.cursova.ui.theme.CursovaTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 
-// Основной класс активности остается прежним
-// Основной класс активности остаётся таким же
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.decorView.systemUiVisibility = (
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        or View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        or View.SYSTEM_UI_FLAG_FULLSCREEN
+                )
         enableEdgeToEdge()
         setContent {
 
@@ -102,7 +111,7 @@ class MainActivity : ComponentActivity() {
 
             NavHost(
                 navController = navController,
-                startDestination = Screens.FirstScreen.route,
+                startDestination = Screens.SplashScreen.route,
                 modifier = Modifier
                     .fillMaxSize()
             ) {
@@ -212,6 +221,11 @@ class MainActivity : ComponentActivity() {
                 composable(Screens.InventoryDocumentsScreen.route) {
                     InventoryDocumentsScreen(navController = navController)
                 }
+
+                composable(Screens.SplashScreen.route) {
+                    SplashScreen(navController = navController)
+                }
+
 
 //                composable(
 //                    route = Screens.InventoryDocumentDetails.route,

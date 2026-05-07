@@ -121,7 +121,8 @@ fun NomenCard(
                 ) {
                     Text(
                         text = nomen.name,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                               // modifier = Modifier.padding(top = 12.dp)
                     )
                 }
                 IconButton(

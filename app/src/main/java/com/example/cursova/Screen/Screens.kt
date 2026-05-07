@@ -33,6 +33,8 @@ sealed class Screens (val route: String){
     object InventoryDocumentsScreen : Screens ("inventory-documents-screen")
     object AddInventoryDocumentScreen : Screens("inventory-documents-add")
 
+    object SplashScreen : Screens("splash-screen")
+
 
 //    object InventoryDocumentDetails : Screens("inventory_document_details/{documentId}") {
 //        fun createRoute(documentId: Int) = "inventory_document_details/$documentId"

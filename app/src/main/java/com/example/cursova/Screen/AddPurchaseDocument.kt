@@ -179,7 +179,7 @@ fun AddPurchaseDocument(
                                         text = if (supplierId != -1) suppliers.find { it.id == supplierId }?.name
                                             ?: "Выберите поставщика" else "Выберите поставщика",
                                         modifier = Modifier
-                                            .padding(top = 8.dp)
+                                            .padding(top = 10.dp)
                                     )
                                     Icon(
                                         imageVector = Icons.Default.ArrowDropDown,
@@ -400,7 +400,7 @@ fun ItemRow(
                     Text(
                         text = if (item.name.isNotEmpty()) item.name else "Выберите товар",
                         modifier = Modifier
-                            .padding(top = 8.dp)
+                            .padding(top = 10.dp)
                     )
                     Icon(
                         imageVector = Icons.Default.ArrowDropDown,

@@ -76,6 +76,8 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
         ///
 
+    implementation("com.opencsv:opencsv:5.7.1")
+
 
     implementation (libs.com.journeyapps.zxing.android.embedded)
 
