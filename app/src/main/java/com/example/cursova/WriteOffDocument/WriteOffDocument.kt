@@ -10,5 +10,5 @@ data class WriteOffDocument(
     val creationDate: Long,
     val fixedAssetId: Int, // ID основного средства
     val reason: String, // Причина списания
-
+    val photoPath: String? = null // Путь к файлу изображения (может быть null)
 )

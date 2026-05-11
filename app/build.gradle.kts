@@ -79,6 +79,12 @@ dependencies {
     implementation("com.opencsv:opencsv:5.7.1")
 
 
+    // Для работы с изображениями
+    implementation ("io.coil-kt:coil-compose:2.7.0")
+// Для новых контрактов Activity Result API
+    implementation ("androidx.activity:activity-compose:1.9.0")
+
+
     implementation (libs.com.journeyapps.zxing.android.embedded)
 
 
