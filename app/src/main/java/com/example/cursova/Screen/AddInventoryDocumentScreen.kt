@@ -77,6 +77,9 @@ fun AddInventoryDocumentScreen(
     var scannedInventoryNumber by remember { mutableStateOf("") }
 
 
+
+
+
     val gradient2 = Brush.linearGradient(
         colors = listOf(Color(0xFF9B65FF), Color(0xFF5D00FF)),
 
@@ -299,12 +302,12 @@ fun AddInventoryDocumentScreen(
     }
 }
 
-@Composable
-fun CaptureActivityIntent(context: Context): Intent {
-    return Intent(context, CaptureActivity::class.java).apply {
-        putExtra("SCAN_MODE", "QR_CODE_MODE")
-    }
-}
+//@Composable
+//fun CaptureActivityIntent(context: Context): Intent {
+//    return Intent(context, CaptureActivity::class.java).apply {
+//        putExtra("SCAN_MODE", "QR_CODE_MODE")
+//    }
+//}
 
 
 

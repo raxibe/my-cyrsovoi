@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -45,6 +46,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.rememberAsyncImagePainter
+import com.example.cursova.FileManager
 import com.example.cursova.R
 import com.example.cursova.WriteOffDocument.WriteOffDocument
 import com.example.cursova.viewModel.FixedAssetViewModel
@@ -127,6 +129,9 @@ fun WriteOffDocumentCard(
     inventoryNumber: String,
     onDeleteClick: () -> Unit
 ) {
+    val context = LocalContext.current
+    val fileManager = remember(context) { FileManager(context) } // Создаём FileManager
+
     val formattedDate = remember(writeOffDocument.creationDate) {
         SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
             .format(Date(writeOffDocument.creationDate))
@@ -152,22 +157,25 @@ fun WriteOffDocumentCard(
             ) {
                 // Блок с фото (если есть)
                 if (writeOffDocument.photoPath != null) {
-                    Box(
-                        modifier = Modifier
-                            .size(80.dp) // Фиксированный размер
-                            .clip(RoundedCornerShape(8.dp))
-                    ) {
-                        Image(
-                            painter = rememberAsyncImagePainter(model = writeOffDocument.photoPath),
-                            contentDescription = "Фото неисправности",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
+                    val photoUri = fileManager.getFileUri(writeOffDocument.photoPath)
+                    if (photoUri != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(80.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        ) {
+                            Image(
+                                painter = rememberAsyncImagePainter(model = photoUri),
+                                contentDescription = "Фото неисправности",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
+                        }
                         Spacer(modifier = Modifier.width(16.dp))
                     }
                 }
 
-                // Колонку с текстом смещаем вправо, если есть фото
+// Колонку с текстом
                 Column(
                     horizontalAlignment = Alignment.Start,
                     modifier = Modifier
@@ -191,8 +199,8 @@ fun WriteOffDocumentCard(
                     )
                 }
 
-                // Кнопка удаления
-
+// Кнопка удаления
+                
             }
         }
     }

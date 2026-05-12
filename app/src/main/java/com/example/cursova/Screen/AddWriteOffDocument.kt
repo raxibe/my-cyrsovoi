@@ -84,6 +84,8 @@ fun AddWriteOffDocument(
         filteredAssets
     }
 
+
+
     val coroutineScope = rememberCoroutineScope()
 
     // --- ГРАДИЕНТЫ ---
@@ -95,8 +97,14 @@ fun AddWriteOffDocument(
     val pickImageLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
         onResult = { uri: Uri? ->
-            uri?.let {
-                photoPath = it.toString()
+            uri?.let { selectedUri ->
+                // Сохраняем URI для передачи в ViewModel
+                viewModel.setSelectedPhotoUri(selectedUri)
+                photoPath = selectedUri.toString() // Для предпросмотра
+            } ?: run {
+                // Если фото не выбрано, очищаем путь
+                viewModel.setSelectedPhotoUri(null)
+                photoPath = null
             }
         }
     )
