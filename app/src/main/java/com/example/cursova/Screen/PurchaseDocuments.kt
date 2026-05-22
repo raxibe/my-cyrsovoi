@@ -7,9 +7,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
@@ -34,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,7 +54,16 @@ import com.example.cursova.R
 import com.example.cursova.purchase.PurchaseDocument
 import com.example.cursova.viewModel.PurchaseDocumentViewModel
 import com.opencsv.CSVWriter
+import org.apache.poi.ss.usermodel.BorderStyle
+import org.apache.poi.ss.usermodel.FillPatternType
+import org.apache.poi.ss.usermodel.IndexedColors
+import org.apache.poi.ss.util.RegionUtil.setBorderBottom
+import org.apache.poi.ss.util.RegionUtil.setBorderLeft
+import org.apache.poi.ss.util.RegionUtil.setBorderRight
+import org.apache.poi.ss.util.RegionUtil.setBorderTop
+import org.apache.poi.xssf.usermodel.XSSFWorkbook
 import java.io.File
+import java.io.FileOutputStream
 import java.io.FileWriter
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -67,60 +83,100 @@ fun PurchaseDocuments(
         purchaseDocuments.sortedByDescending { it.creationDate }
     }
 
-    // Рассчитываем общую сумму всех товаров
-    val totalSumAll = remember(sortedPurchaseDocuments) {
-        sortedPurchaseDocuments.sumOf { document ->
-            document.items.lines().sumOf { line ->
-                val parts = line.split(", ")
-                val quantity = parts.find { it.startsWith("Количество:") }?.split(": ")?.get(1)?.toIntOrNull() ?: 0
-                val price = parts.find { it.startsWith("Цена:") }?.split(": ")?.get(1)?.toDoubleOrNull() ?: 0.0
-                quantity * price
-            }
-        }
-    }
+
 
     // Функция для экспорта документов в CSV
-    fun exportPurchaseDocumentsToCSV(): File {
-        val csvFile = File(context.getExternalFilesDir(null), "purchase_documents_${System.currentTimeMillis()}.csv")
-        val writer = FileWriter(csvFile)
-        val csvWriter = CSVWriter(writer)
+    // Функция для экспорта документов в Excel
+    fun exportPurchaseDocumentsToExcel(): File {
+        val workbook = XSSFWorkbook()
+        val sheet = workbook.createSheet("Документы закупки")
 
-        // Записываем заголовки
-        csvWriter.writeNext(
-            arrayOf(
-                "Номер документа",
-                "Дата создания",
-                "Поставщик",
-                "Товары",
-                "Сумма к оплате"
-            )
+        // Стили (оставляем как было)
+        val headerStyle = workbook.createCellStyle().apply {
+            //fillForegroundColor = IndexedColors.LIGHT_BLUE.getIndex()
+            fillPattern = FillPatternType.SOLID_FOREGROUND
+            setBorderBottom(BorderStyle.THIN)
+            setBorderLeft(BorderStyle.THIN)
+            setBorderRight(BorderStyle.THIN)
+            setBorderTop(BorderStyle.THIN)
+        }
+
+        val dataStyle = workbook.createCellStyle().apply {
+            setBorderBottom(BorderStyle.THIN)
+            setBorderLeft(BorderStyle.THIN)
+            setBorderRight(BorderStyle.THIN)
+            setBorderTop(BorderStyle.THIN)
+        }
+
+        // Заголовки
+        val headers = listOf(
+            "Номер документа",
+            "Дата создания",
+            "Поставщик",
+            "Товары",
+            "Сумма к оплате"
         )
 
-        // Записываем данные
-        sortedPurchaseDocuments.forEach { document ->
+        val headerRow = sheet.createRow(0)
+        headers.forEachIndexed { index, header ->
+            val cell = headerRow.createCell(index)
+            cell.setCellValue(header)
+            cell.cellStyle = headerStyle
+        }
+
+        // Данные
+        sortedPurchaseDocuments.forEachIndexed { rowIndex, document ->
+            val row = sheet.createRow(rowIndex + 1)
+
             val documentSum = document.items.lines().sumOf { line ->
                 val parts = line.split(", ")
                 val quantity = parts.find { it.startsWith("Количество:") }?.split(": ")?.get(1)?.toIntOrNull() ?: 0
                 val price = parts.find { it.startsWith("Цена:") }?.split(": ")?.get(1)?.toDoubleOrNull() ?: 0.0
                 quantity * price
             }
-            csvWriter.writeNext(
-                arrayOf(
-                    document.documentNumber,
-                    SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(document.creationDate)),
-                    document.supplierName,
-                    document.items.replace("\n", " | "), // Заменяем переносы строк для удобства
-                    documentSum.toString()
-                )
-            )
+
+            row.createCell(0).apply {
+                setCellValue(document.documentNumber)
+                cellStyle = dataStyle
+            }
+            row.createCell(1).apply {
+                val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
+                setCellValue(dateFormat.format(Date(document.creationDate)))
+                cellStyle = dataStyle
+            }
+            row.createCell(2).apply {
+                setCellValue(document.supplierName)
+                cellStyle = dataStyle
+            }
+            row.createCell(3).apply {
+                setCellValue(document.items.replace("\n", " | "))
+                cellStyle = dataStyle
+            }
+            row.createCell(4).apply {
+                setCellValue(documentSum)
+                cellStyle = dataStyle
+            }
         }
 
-        csvWriter.close()
-        return csvFile
+        // Вместо autoSizeColumn — ручная установка ширины
+        sheet.setColumnWidth(0, 20 * 256)
+        sheet.setColumnWidth(1, 30 * 256)
+        sheet.setColumnWidth(2, 40 * 256)
+        sheet.setColumnWidth(3, 60 * 256)
+        sheet.setColumnWidth(4, 20 * 256)
+
+        // Сохраняем файл
+        val excelFile = File(context.getExternalFilesDir(null), "purchase_documents_${System.currentTimeMillis()}.xlsx")
+        FileOutputStream(excelFile).use { outputStream ->
+            workbook.write(outputStream)
+        }
+        workbook.close()
+
+        return excelFile
     }
 
-    // Функция для отправки файла
-    fun shareCSVFile(file: File) {
+    // Функция для отправки файла (остаётся без изменений)
+    fun shareExcelFile(file: File) {
         val uri = FileProvider.getUriForFile(
             context,
             "${context.packageName}.provider",
@@ -128,7 +184,7 @@ fun PurchaseDocuments(
         )
 
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
-            type = "text/csv"
+            type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
@@ -136,7 +192,11 @@ fun PurchaseDocuments(
         context.startActivity(Intent.createChooser(shareIntent, "Отправить файл"))
     }
 
+
+
+
     Scaffold(
+
         topBar = {
             TopAppBar(
                 title = { Text("Документы закупки") },
@@ -146,12 +206,11 @@ fun PurchaseDocuments(
                     }
                 },
                 actions = {
-
                     IconButton(onClick = {
-                        val csvFile = exportPurchaseDocumentsToCSV()
-                        shareCSVFile(csvFile)
+                        val excelFile = exportPurchaseDocumentsToExcel()
+                        shareExcelFile(excelFile)
                     }) {
-                        Icon(Icons.Default.Share, contentDescription = "Export")
+                        Icon(Icons.Default.Share, contentDescription = "Export to Excel")
                     }
                     IconButton(onClick = { navController.navigate(Screens.AddPurchaseDocuments.route) }) {
                         Icon(Icons.Default.Add, contentDescription = "Add")
@@ -190,16 +249,7 @@ fun PurchaseDocuments(
                         )
                     }
                 }
-                // Отображаем общую сумму всех товаров
-//                Text(
-//                    text = "Общая сумма всех товаров: $totalSumAll руб.",
-//                    style = MaterialTheme.typography.bodyLarge,
-//                    fontWeight = FontWeight.Bold,
-//                    modifier = Modifier
-//                        .fillMaxWidth()
-//                        .padding(16.dp),
-//                    textAlign = TextAlign.End
-//                )
+
             }
         }
     }

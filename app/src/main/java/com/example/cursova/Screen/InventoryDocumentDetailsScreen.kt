@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
+import com.example.cursova.FixedAsset.FixedAsset
 import com.example.cursova.Inventory.InventoryDocument
 import com.example.cursova.R
 
@@ -63,21 +64,22 @@ fun InventoryDocumentDetailsScreen(
     inventoryViewModel: InventoryViewModel = hiltViewModel(),
     fixedAssetViewModel: FixedAssetViewModel = hiltViewModel()
 ) {
-    var inventoryDocument by remember { mutableStateOf<InventoryDocument?>(null) }
-    val inventoryItems by inventoryViewModel.getInventoryItemsByDocumentId(documentId).collectAsState(initial = emptyList())
-    val fixedAssets by fixedAssetViewModel.fixedAssets.collectAsStateWithLifecycle()
+
+    data class InventoryDocumentWithAssets(
+        val document: InventoryDocument?,
+        val assetsWithStatus: List<Pair<FixedAsset, Boolean>>
+    )
+
+    var documentWithAssets by remember {
+        mutableStateOf(InventoryDocumentWithAssets(null, emptyList()))
+    }
+    var isLoading by remember { mutableStateOf(true) }
 
     LaunchedEffect(documentId) {
-        inventoryDocument = withContext(Dispatchers.IO) {
-            inventoryViewModel.getInventoryDocumentById(documentId)
-        }
-    }
-
-    LaunchedEffect(inventoryItems) {
-        Log.d("InventoryItems", "Items loaded: ${inventoryItems.size}")
-        inventoryItems.forEach { item ->
-            Log.d("InventoryItems", "Item: ${item.fixedAssetId}, Present: ${item.isPresent}")
-        }
+        isLoading = true
+        val (doc, assets) = inventoryViewModel.getInventoryDocumentWithAllAssets(documentId)
+        documentWithAssets = InventoryDocumentWithAssets(doc, assets)
+        isLoading = false
     }
 
     Scaffold(
@@ -101,7 +103,7 @@ fun InventoryDocumentDetailsScreen(
                 .background(colorResource(id = R.color.фонпервогоэкрана))
                 .padding(paddingValues)
         ) {
-            if (inventoryDocument == null) {
+            if (isLoading) {
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -109,70 +111,100 @@ fun InventoryDocumentDetailsScreen(
                     CircularProgressIndicator()
                 }
             } else {
+                val inventoryDocument = documentWithAssets.document
+                val assetsWithStatus = documentWithAssets.assetsWithStatus
+
+                // Фильтруем активы на присутствующие и отсутствующие
+                val presentAssets = assetsWithStatus.filter { it.second }
+                val absentAssets = assetsWithStatus.filter { !it.second }
+
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(16.dp)
                 ) {
-                    val formattedDate = remember(inventoryDocument?.creationDate) {
-                        inventoryDocument?.let {
+                    // Карточка с информацией о документе
+                    if (inventoryDocument != null) {
+                        val formattedDate = remember(inventoryDocument.creationDate) {
                             SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
-                                .format(Date(it.creationDate))
-                        } ?: ""
-                    }
+                                .format(Date(inventoryDocument.creationDate))
+                        }
 
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
-                    ) {
-                        Box(
+                        Card(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(Color.White)
-                                .padding(20.dp)
+                                .padding(8.dp),
+                            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
                         ) {
-                            Column {
-                                Text(
-                                    text = "Документ инвентаризации №${inventoryDocument?.documentNumber ?: ""}",
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    text = "Дата: $formattedDate",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .background(Color.White)
+                                    .padding(20.dp)
+                            ) {
+                                Column {
+                                    Text(
+                                        text = "Документ инвентаризации №${inventoryDocument.documentNumber}",
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Дата: $formattedDate",
+                                        style = MaterialTheme.typography.bodyMedium
+                                    )
+                                }
                             }
                         }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
+                    // Раздел «Присутствующее оборудование»
                     Text(
-                        text = "Список оборудования:",
+                        text = "Присутствующее оборудование (${presentAssets.size}):",
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
 
-                    if (inventoryItems.isEmpty()) {
-                        Box(
-                            modifier = Modifier.fillMaxWidth(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text("Нет оборудования в документе")
-                        }
+                    if (presentAssets.isEmpty()) {
+                        Text("Нет присутствующего оборудования")
                     } else {
-                        LazyColumn(
+                        LazyColumn(  // Исправлено: было AnyColumn
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f)
                         ) {
-                            items(inventoryItems) { item ->
-                                val fixedAsset = fixedAssets.find { it.id == item.fixedAssetId }
+                            items(presentAssets) { (asset, _) ->
                                 InventoryItemCard(
-                                    fixedAssetName = fixedAsset?.name ?: "Неизвестное оборудование",
-                                    inventoryNumber = fixedAsset?.inventoryNumber ?: "Неизвестно",
-                                    isPresent = item.isPresent
+                                    fixedAssetName = asset.name,
+                                    inventoryNumber = asset.inventoryNumber,
+                                    isPresent = true
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(24.dp))
+
+                    // Раздел «Отсутствующее оборудование»
+                    Text(
+                        text = "Отсутствующее оборудование (${absentAssets.size}):",
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+
+                    if (absentAssets.isEmpty()) {
+                        Text("Всё оборудование присутствует")
+                    } else {
+                        LazyColumn(  // Исправлено: было AnyColumn
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f)
+                        ) {
+                            items(absentAssets) { (asset, _) ->
+                                InventoryItemCard(
+                                    fixedAssetName = asset.name,
+                                    inventoryNumber = asset.inventoryNumber,
+                                    isPresent = false
                                 )
                             }
                         }
@@ -182,6 +214,8 @@ fun InventoryDocumentDetailsScreen(
         }
     }
 }
+
+
 
 @Composable
 fun InventoryItemCard(
@@ -219,7 +253,7 @@ fun InventoryItemCard(
                 Icon(
                     imageVector = if (isPresent) Icons.Default.Check else Icons.Default.Close,
                     contentDescription = if (isPresent) "Присутствует" else "Отсутствует",
-                    tint = if (isPresent) Color.Green else Color.Red
+                    tint = if (isPresent) Color.Green else Color.Gray
                 )
             }
         }

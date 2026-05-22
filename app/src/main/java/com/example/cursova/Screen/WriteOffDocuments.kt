@@ -1,5 +1,10 @@
 package com.example.cursova.Screen
 
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,6 +48,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -51,23 +58,158 @@ import com.example.cursova.R
 import com.example.cursova.WriteOffDocument.WriteOffDocument
 import com.example.cursova.viewModel.FixedAssetViewModel
 import com.example.cursova.viewModel.WriteOffDocumentViewModel
+
+
+import org.apache.poi.ss.usermodel.BorderStyle
+import org.apache.poi.ss.usermodel.FillPatternType
+import org.apache.poi.ss.usermodel.IndexedColors
+import org.apache.poi.ss.usermodel.Workbook
+import org.apache.poi.ss.util.RegionUtil.setBorderBottom
+import org.apache.poi.ss.util.RegionUtil.setBorderLeft
+import org.apache.poi.ss.util.RegionUtil.setBorderRight
+import org.apache.poi.ss.util.RegionUtil.setBorderTop
+import org.apache.poi.xssf.usermodel.XSSFCreationHelper
+import org.apache.poi.xssf.usermodel.XSSFWorkbook
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WriteOffDocuments(
     navController: NavController,
     viewModel: WriteOffDocumentViewModel = hiltViewModel(),
-    fixedAssetViewModel: FixedAssetViewModel = hiltViewModel()
+    fixedAssetViewModel: FixedAssetViewModel = hiltViewModel(),
+    context: Context = LocalContext.current
 ) {
     val writeOffDocuments by viewModel.writeOffDocuments.collectAsStateWithLifecycle()
     val fixedAssets by fixedAssetViewModel.fixedAssets.collectAsStateWithLifecycle()
 
+
     // Сортируем документы по дате создания в обратном порядке
     val sortedWriteOffDocuments = remember(writeOffDocuments) {
         writeOffDocuments.sortedByDescending { it.creationDate }
+    }
+
+    // Функция для экспорта документов в Excel
+    fun exportWriteOffDocumentsToExcel(): File {
+        val workbook = XSSFWorkbook()
+        val sheet = workbook.createSheet("Документы списания")
+
+        // Создаём стили для заголовков и данных
+        val headerStyle = workbook.createCellStyle().apply {
+            fillForegroundColor = IndexedColors.LIGHT_BLUE.getIndex()
+            fillPattern = FillPatternType.SOLID_FOREGROUND
+            setBorderBottom(BorderStyle.THIN)
+            setBorderLeft(BorderStyle.THIN)
+            setBorderRight(BorderStyle.THIN)
+            setBorderTop(BorderStyle.THIN)
+        }
+
+        val dataStyle = workbook.createCellStyle().apply {
+            setBorderBottom(BorderStyle.THIN)
+            setBorderLeft(BorderStyle.THIN)
+            setBorderRight(BorderStyle.THIN)
+            setBorderTop(BorderStyle.THIN)
+        }
+
+        // Заголовки столбцов
+        val headers = listOf(
+            "Номер документа",
+            "Дата создания",
+            "Основное средство",
+            "Инвентарный номер",
+            "Причина списания",
+            "Фото (путь)"
+        )
+
+        // Первая строка — заголовки
+        val headerRow = sheet.createRow(0)
+        headers.forEachIndexed { index, header ->
+            val cell = headerRow.createCell(index)
+            cell.setCellValue(header)
+            cell.cellStyle = headerStyle
+        }
+
+        // Заполняем данными
+        sortedWriteOffDocuments.forEachIndexed { rowIndex, document ->
+            val row = sheet.createRow(rowIndex + 1) // +1 для смещения после заголовков
+
+            // Находим соответствующее основное средство
+            val fixedAsset = fixedAssets.find { it.id == document.fixedAssetId }
+
+            // Заполняем ячейки
+            row.createCell(0).apply {
+                setCellValue(document.documentNumber)
+                cellStyle = dataStyle
+            }
+            row.createCell(1).apply {
+                val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
+                setCellValue(dateFormat.format(Date(document.creationDate)))
+                cellStyle = dataStyle
+            }
+            row.createCell(2).apply {
+                setCellValue(fixedAsset?.name ?: "Неизвестно")
+                cellStyle = dataStyle
+            }
+            row.createCell(3).apply {
+                setCellValue(fixedAsset?.inventoryNumber ?: "Неизвестен")
+                cellStyle = dataStyle
+            }
+            row.createCell(4).apply {
+                setCellValue(document.reason)
+                cellStyle = dataStyle
+            }
+            row.createCell(5).apply {
+                setCellValue(document.photoPath ?: "Нет фото")
+                cellStyle = dataStyle
+            }
+        }
+
+        // Ручная установка ширины столбцов (в единицах 1/256 ширины символа)
+        sheet.setColumnWidth(0, 20 * 256) // Номер документа
+        sheet.setColumnWidth(1, 30 * 256) // Дата создания
+        sheet.setColumnWidth(2, 40 * 256) // Основное средство
+        sheet.setColumnWidth(3, 25 * 256) // Инвентарный номер
+        sheet.setColumnWidth(4, 50 * 256) // Причина списания
+        sheet.setColumnWidth(5, 35 * 256) // Фото (путь)
+
+        // Сохраняем файл
+        val excelFile = File(
+            context.getExternalFilesDir(null),
+            "write_off_documents_${System.currentTimeMillis()}.xlsx"
+        )
+        try {
+            FileOutputStream(excelFile).use { outputStream ->
+                workbook.write(outputStream)
+            }
+            workbook.close()
+            return excelFile
+        } catch (e: Exception) {
+            Log.e("ExcelExport", "Ошибка при сохранении файла", e)
+            throw e // Передаём ошибку дальше для обработки UI
+        }
+    }
+
+    // Функция для отправки файла
+    fun shareExcelFile(file: File) {
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.provider",
+            file
+        )
+
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        context.startActivity(Intent.createChooser(shareIntent, "Отправить файл"))
     }
 
     Scaffold(
@@ -80,6 +222,12 @@ fun WriteOffDocuments(
                     }
                 },
                 actions = {
+                    IconButton(onClick = {
+                        val excelFile = exportWriteOffDocumentsToExcel()
+                        shareExcelFile(excelFile)
+                    }) {
+                        Icon(Icons.Default.Share, contentDescription = "Export to Excel")
+                    }
                     IconButton(onClick = { navController.navigate(Screens.AddWriteOffDocument.route) }) {
                         Icon(Icons.Default.Add, contentDescription = "Add")
                     }
@@ -122,86 +270,88 @@ fun WriteOffDocuments(
     }
 }
 
-@Composable
-fun WriteOffDocumentCard(
-    writeOffDocument: WriteOffDocument,
-    fixedAssetName: String,
-    inventoryNumber: String,
-    onDeleteClick: () -> Unit
-) {
-    val context = LocalContext.current
-    val fileManager = remember(context) { FileManager(context) } // Создаём FileManager
-
-    val formattedDate = remember(writeOffDocument.creationDate) {
-        SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
-            .format(Date(writeOffDocument.creationDate))
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(8.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    @Composable
+    fun WriteOffDocumentCard(
+        writeOffDocument: WriteOffDocument,
+        fixedAssetName: String,
+        inventoryNumber: String,
+        onDeleteClick: () -> Unit
     ) {
-        Box(
+        val context = LocalContext.current
+        val fileManager = remember(context) { FileManager(context) } // Создаём FileManager
+
+        val formattedDate = remember(writeOffDocument.creationDate) {
+            SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
+                .format(Date(writeOffDocument.creationDate))
+        }
+
+        Card(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White)
+                .padding(8.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
         ) {
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(20.dp)
+                    .background(Color.White)
             ) {
-                // Блок с фото (если есть)
-                if (writeOffDocument.photoPath != null) {
-                    val photoUri = fileManager.getFileUri(writeOffDocument.photoPath)
-                    if (photoUri != null) {
-                        Box(
-                            modifier = Modifier
-                                .size(80.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                        ) {
-                            Image(
-                                painter = rememberAsyncImagePainter(model = photoUri),
-                                contentDescription = "Фото неисправности",
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
+                Row(
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp)
+                ) {
+                    // Блок с фото (если есть)
+                    if (writeOffDocument.photoPath != null) {
+                        val photoUri = fileManager.getFileUri(writeOffDocument.photoPath)
+                        if (photoUri != null) {
+                            Box(
+                                modifier = Modifier
+                                    .size(80.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                            ) {
+                                Image(
+                                    painter = rememberAsyncImagePainter(model = photoUri),
+                                    contentDescription = "Фото неисправности",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(16.dp))
                         }
-                        Spacer(modifier = Modifier.width(16.dp))
                     }
-                }
 
 // Колонку с текстом
-                Column(
-                    horizontalAlignment = Alignment.Start,
-                    modifier = Modifier
-                        .weight(1f)
-                ) {
-                    Text(
-                        text = "Документ списания №${writeOffDocument.documentNumber}",
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        text = "Дата: $formattedDate",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "Основное средство: $fixedAssetName ($inventoryNumber)",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "Причина: ${writeOffDocument.reason}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
+                    Column(
+                        horizontalAlignment = Alignment.Start,
+                        modifier = Modifier
+                            .weight(1f)
+                    ) {
+                        Text(
+                            text = "Документ списания №${writeOffDocument.documentNumber}",
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Дата: $formattedDate",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = "Основное средство: $fixedAssetName ($inventoryNumber)",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Text(
+                            text = "Причина: ${writeOffDocument.reason}",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
 
 // Кнопка удаления
-                
+
+                }
             }
         }
     }
-}
+
+

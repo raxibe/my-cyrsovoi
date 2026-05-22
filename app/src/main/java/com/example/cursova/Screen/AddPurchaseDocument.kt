@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
@@ -48,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -261,6 +263,16 @@ fun AddPurchaseDocument(
                                 ) {
                                     Text("Добавить товар")
                                 }
+                                if (errorMessage.isNotEmpty()) {
+                                    Text(
+                                        text = errorMessage,
+                                        color = Color.Red,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(bottom = 16.dp)
+                                    )
+                                }
                             }
                         }
                     }
@@ -280,16 +292,7 @@ fun AddPurchaseDocument(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
-            if (errorMessage.isNotEmpty()) {
-                Text(
-                    text = errorMessage,
-                    color = Color.Red,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                )
-            }
+
 
             val coroutineScope = rememberCoroutineScope()
             Button(
@@ -376,6 +379,16 @@ fun ItemRow(
     allItems: List<Item>, // Добавляем список всех товаров
     itemViewModel: ItemViewModel = hiltViewModel() // Добавляем ItemViewModel
 ) {
+
+
+    var quantityInput by remember(item.quantity) {
+        mutableStateOf(if (item.quantity == 0) "" else item.quantity.toString())
+    }
+
+    var priceInput by remember(item.price) {
+        mutableStateOf(if (item.price == 0.0) "" else item.price.toString())
+    }
+
     var isNomenDropdownExpanded by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
@@ -436,27 +449,33 @@ fun ItemRow(
         }
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
-            value = item.quantity.toString(),
-            onValueChange = { newQuantity ->
-                onQuantityChange(newQuantity.toIntOrNull() ?: 0)
+            value = quantityInput,
+            onValueChange = { newQuantityInput ->
+                quantityInput = newQuantityInput
+                val newQuantity = newQuantityInput.toIntOrNull() ?: 0
+                onQuantityChange(newQuantity)
             },
-            label = { Text("Количество") },
             shape = RoundedCornerShape(28.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 8.dp)
+                .padding(top = 8.dp),
+            label = { Text("Количество") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
         )
         Spacer(modifier = Modifier.height(8.dp))
         OutlinedTextField(
-            value = item.price.toString(),
-            shape = RoundedCornerShape(28.dp),
-            onValueChange = { newPrice ->
-                onPriceChange(newPrice.toDoubleOrNull() ?: 0.0)
+            value = priceInput,
+            onValueChange = { newPriceInput ->
+                priceInput = newPriceInput
+                val newPrice = newPriceInput.toDoubleOrNull() ?: 0.0
+                onPriceChange(newPrice)
             },
-            label = { Text("Цена") },
+            shape = RoundedCornerShape(28.dp),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 8.dp)
+                .padding(top = 8.dp),
+            label = { Text("Цена") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(

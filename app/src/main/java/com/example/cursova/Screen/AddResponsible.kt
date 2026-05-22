@@ -154,14 +154,7 @@ fun AddResponsible(
                                 .fillMaxWidth()
                                 .padding(top = 8.dp)
                         )
-                        if (errorMessage.isNotEmpty()) {
-                            Text(
-                                text = errorMessage,
-                                color = Color.Red,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier.padding(top = 8.dp)
-                            )
-                        }
+
                         Text(
                             text = "Зал",
                             style = MaterialTheme.typography.titleMedium
@@ -214,6 +207,15 @@ fun AddResponsible(
                                     )
                                 }
                             }
+
+                        }
+                        if (errorMessage.isNotEmpty()) {
+                            Text(
+                                text = errorMessage,
+                                color = Color.Red,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
                         }
                     }
                 }

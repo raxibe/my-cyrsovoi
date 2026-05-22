@@ -77,6 +77,9 @@ fun AddInventoryDocumentScreen(
     var scannedInventoryNumber by remember { mutableStateOf("") }
 
 
+    var checkedAssets by remember { mutableStateOf(setOf<String>()) }
+
+
 
 
 
@@ -218,6 +221,11 @@ fun AddInventoryDocumentScreen(
                                         checked = checkedState,
                                         onCheckedChange = { newValue ->
                                             checkedState = newValue
+                                            if (newValue) {
+                                                checkedAssets = checkedAssets + fixedAsset.inventoryNumber
+                                            } else {
+                                                checkedAssets = checkedAssets - fixedAsset.inventoryNumber
+                                            }
                                         }
                                     )
                                     Column {
@@ -270,10 +278,24 @@ fun AddInventoryDocumentScreen(
                                 creationDate = creationDate
                             )
 
-                            inventoryViewModel.addInventoryDocument(inventoryDocument)
+                            // Создаём элементы инвентаризации для отмеченных активов
+                            val inventoryItems = fixedAssets.filter { asset ->
+                                asset.inventoryNumber in checkedAssets
+                            }.map { asset ->
+                                InventoryItem(
+                                    inventoryDocumentId = 0, // Будет заменён в функции
+                                    fixedAssetId = asset.id,
+                                    isPresent = true
+                                )
+                            }
+
+                            // Сохраняем документ и элементы вместе
+                            inventoryViewModel.addInventoryDocumentWithItems(inventoryDocument, inventoryItems)
+
                             navController.popBackStack()
                         } catch (e: Exception) {
-                            // Обработка ошибки
+                            e.printStackTrace()
+                            // Показать сообщение об ошибке пользователю
                         }
                     }
                 },

@@ -9,6 +9,6 @@ data class AcceptanceDocument(
     val documentNumber: String, // Номер документа
     val creationDate: Long, // Дата создания
     val transferPerson: String, // Передающее лицо
-    val responsibleId: Int, // ID материально-ответственного лица
+    val responsibleId: String, // ID материально-ответственного лица
     val items: String // JSON строка с товарами (или связь с Item)
 )

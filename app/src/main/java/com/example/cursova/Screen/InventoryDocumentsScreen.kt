@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.constraintlayout.motion.widget.MotionScene.Transition.TransitionOnClick
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
@@ -102,7 +103,11 @@ fun InventoryDocumentsScreen(
                         InventoryDocumentCard(
                             document = document,
                             formattedDate = formattedDate,
-
+                            onClick = {
+                                navController.navigate(
+                                    Screens.InventoryDocumentDetails.createRoute(document.id)
+                                )
+                            }
 
                         )
                     }
@@ -116,10 +121,12 @@ fun InventoryDocumentsScreen(
 fun InventoryDocumentCard(
     document: InventoryDocument,
     formattedDate: String,
+    onClick: () -> Unit
 
 
 ) {
     Card(
+        onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .padding(8.dp),
@@ -127,11 +134,13 @@ fun InventoryDocumentCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
         Box(
+
             modifier = Modifier
                 .fillMaxWidth()
                 .background(Color.White)
         ) {
             Row(
+
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier

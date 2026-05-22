@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Delete
@@ -158,6 +160,7 @@ fun AddAcceptanceDocument(
                         .fillMaxHeight(0.7f)
                         .background(Color.White, shape = RoundedCornerShape(16.dp))
                         .padding(horizontal = 16.dp)
+                        .verticalScroll(rememberScrollState())
                 ) {
                     Column(
                         modifier = Modifier
@@ -325,6 +328,17 @@ fun AddAcceptanceDocument(
                                     )
                                 }
                             }
+
+                        }
+                        if (errorMessage.isNotEmpty()) {
+                            Text(
+                                text = errorMessage,
+                                color = Color.Red,
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 16.dp)
+                            )
                         }
                     }
                 }
@@ -346,16 +360,7 @@ fun AddAcceptanceDocument(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 10.dp)
         ) {
-            if (errorMessage.isNotEmpty()) {
-                Text(
-                    text = errorMessage,
-                    color = Color.Red,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp)
-                )
-            }
+
             Button(
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Color.Transparent,
@@ -383,7 +388,7 @@ fun AddAcceptanceDocument(
                                         documentNumber = documentNumber,
                                         creationDate = creationDate,
                                         transferPerson = responsibles.find { it.id == transferPersonId }?.name ?: "",
-                                        responsibleId = responsibleId,
+                                        responsibleId = responsibles.find { it.id == transferPersonId }?.name ?: "",
                                         items = selectedItem.name
                                     )
 

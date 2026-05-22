@@ -79,6 +79,10 @@ dependencies {
     implementation("com.opencsv:opencsv:5.7.1")
 
 
+    implementation ("org.apache.poi:poi:5.2.4")
+    implementation ("org.apache.poi:poi-ooxml:5.2.4")
+
+
     // Для работы с изображениями
     implementation ("io.coil-kt:coil-compose:2.7.0")
 // Для новых контрактов Activity Result API

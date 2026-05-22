@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -56,14 +57,30 @@ fun AddRepairReturnDocument(
     navController: NavController,
     repairDocumentId: Int,
     repairReturnDocumentViewModel: RepairReturnDocumentViewModel = hiltViewModel(),
-    repairDocumentViewModel: RepairDocumentViewModel = hiltViewModel()
+    repairDocumentViewModel: RepairDocumentViewModel = hiltViewModel(),
+    fixedAssetViewModel: FixedAssetViewModel = hiltViewModel(),
+    serviceCenterViewModel: ServiceCenterViewModel = hiltViewModel(),
+    repairViewModel: RepairViewModel = hiltViewModel()
 ) {
     var condition by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf("") }
 
+    val fixedAssets by fixedAssetViewModel.fixedAssets.collectAsStateWithLifecycle()
+    val serviceCenters by serviceCenterViewModel.serviceCenters.collectAsStateWithLifecycle()
+    val repairTypes by repairViewModel.repair.collectAsStateWithLifecycle()
+
     val repairDocuments by repairDocumentViewModel.repairDocuments.collectAsStateWithLifecycle()
     val repairDocument = remember(repairDocumentId, repairDocuments) {
         repairDocuments.find { it.id == repairDocumentId }
+    }
+    val fixedAsset = remember(repairDocument, fixedAssets) {
+        if (repairDocument != null) fixedAssets.find { it.id == repairDocument.fixedAssetId } else null
+    }
+    val serviceCenter = remember(repairDocument, serviceCenters) {
+        if (repairDocument != null) serviceCenters.find { it.id == repairDocument.serviceCenterId } else null
+    }
+    val repairType = remember(repairDocument, repairTypes) {
+        if (repairDocument != null) repairTypes.find { it.id == repairDocument.repairTypeId } else null
     }
 
     val coroutineScope = rememberCoroutineScope()
@@ -134,8 +151,11 @@ fun AddRepairReturnDocument(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .fillMaxHeight(0.7f)
                         .background(Color.White, shape = RoundedCornerShape(16.dp))
                         .padding(horizontal = 16.dp)
+
+
                 ) {
                     Column(
                         modifier = Modifier
@@ -150,25 +170,29 @@ fun AddRepairReturnDocument(
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Основное средство: Оборудование №${repairDocument?.fixedAssetId ?: ""}",
+                            text = "Основное средство: ${fixedAsset?.name ?: ""} (${fixedAsset?.inventoryNumber ?: ""})",
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Сервисный центр: Центр №${repairDocument?.serviceCenterId ?: ""}",
+                            text = "Сервисный центр: ${serviceCenter?.name ?: ""}",
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Тип ремонта: Тип №${repairDocument?.repairTypeId ?: ""}",
+                            text = "Тип ремонта: ${repairType?.name ?: ""}",
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+
+
+
+
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Стоимость ремонта: ${repairDocument?.repairCost ?: ""} руб.",
                             style = MaterialTheme.typography.bodyMedium
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Срок ремонта: ${repairDocument?.repairDuration ?: ""} дней",
                             style = MaterialTheme.typography.bodyMedium

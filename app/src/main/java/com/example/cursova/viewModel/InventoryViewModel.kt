@@ -13,6 +13,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -28,6 +29,7 @@ class InventoryViewModel @Inject constructor(
     private val inventoryDocumentDao: InventoryDocumentDao,
     private val inventoryItemDao: InventoryItemDao
 ) : ViewModel() {
+
     val inventoryDocuments = inventoryDocumentRepository.getAllInventoryDocuments()
         .stateIn(
             scope = viewModelScope,
@@ -35,13 +37,25 @@ class InventoryViewModel @Inject constructor(
             initialValue = emptyList()
         )
 
-//    fun getInventoryItemsByDocumentId(inventoryDocumentId: Int): Flow<List<InventoryItem>> =
-//        inventoryDocumentRepository.getInventoryItemsByDocumentId(inventoryDocumentId)
-//            .stateIn(
-//                scope = viewModelScope,
-//                started = SharingStarted.WhileSubscribed(5000),
-//                initialValue = emptyList()
-//            )
+    val fixedAssets: Flow<List<FixedAsset>> = fixedAssetRepository.getAllFixedAssets()
+
+    // Функция для добавления документа и связанных элементов инвентаризации
+    suspend fun addInventoryDocumentWithItems(
+        inventoryDocument: InventoryDocument,
+        inventoryItems: List<InventoryItem>
+    ): Long {
+        return withContext(Dispatchers.IO) {
+            // Сначала сохраняем документ и получаем его ID
+            val documentId = inventoryDocumentRepository.insertInventoryDocument(inventoryDocument)
+
+            // Затем сохраняем все элементы инвентаризации, связывая их с документом
+            inventoryItems.forEach { item ->
+                inventoryDocumentRepository.insertInventoryItem(item.copy(inventoryDocumentId = documentId.toInt()))
+            }
+
+            documentId
+        }
+    }
 
     fun addInventoryDocument(inventoryDocument: InventoryDocument) {
         viewModelScope.launch {
@@ -82,9 +96,6 @@ class InventoryViewModel @Inject constructor(
         return inventoryDocumentRepository.getMaxDocumentId()
     }
 
-    val fixedAssets: Flow<List<FixedAsset>> = fixedAssetRepository.getAllFixedAssets()
-
-
     suspend fun getInventoryDocumentById(id: Int): InventoryDocument? {
         return withContext(Dispatchers.IO) {
             inventoryDocumentDao.getInventoryDocumentById(id)
@@ -95,6 +106,27 @@ class InventoryViewModel @Inject constructor(
         return inventoryItemDao.getInventoryItemsByDocumentId(documentId)
     }
 
+
+    suspend fun getInventoryDocumentWithAllAssets(documentId: Int): Pair<InventoryDocument?, List<Pair<FixedAsset, Boolean>>> {
+        return withContext(Dispatchers.IO) {
+            // Получаем документ
+            val document = inventoryDocumentDao.getInventoryDocumentById(documentId)
+
+            // Получаем все активы
+            val allAssets = fixedAssetRepository.getAllFixedAssetsList()
+
+            // Получаем элементы инвентаризации для этого документа
+            val inventoryItems = inventoryItemDao.getInventoryItemsByDocumentId(documentId).first()
+
+            // Создаём список пар (актив, присутствует ли он)
+            val assetsWithStatus = allAssets.map { asset ->
+                val isPresent = inventoryItems.any { it.fixedAssetId == asset.id }
+                asset to isPresent
+            }
+
+            document to assetsWithStatus
+        }
+    }
 
 
 }

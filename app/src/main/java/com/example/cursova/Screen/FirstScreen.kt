@@ -116,13 +116,13 @@ fun ModulesSection(navController: NavController) {
 
     Column {
         ModuleCard(
-            iconResId = R.drawable.wrench,
-            title = "Управление ремонтом",
-            description = "Виды ремонта, сдачи и возврат, сервисные центры",
-            sections = 4,
-            iconColor = gradient, // Цвет иконки для первой карточки
-            textColor = colorResource(id = R.color.orangeFour), // Цвет текста с количеством разделов для первой карточки
-            textBacColor = colorResource(id = R.color.orangeFourBacround),
+            iconResId = R.drawable.shoppingcart,
+            title = "Управление закупками",
+            description = "Документы закупок и номенклатура",
+            sections = 3,
+            iconColor = gradient3, // Цвет иконки для третьей карточки
+            textColor = colorResource(id = R.color.blueFour),// Цвет текста с количеством разделов для третьей карточки
+            textBacColor = colorResource(id = R.color.blueFourBacround),
             navController = navController
         )
         Spacer(modifier = Modifier.height(16.dp))
@@ -138,15 +138,18 @@ fun ModulesSection(navController: NavController) {
         )
         Spacer(modifier = Modifier.height(16.dp))
         ModuleCard(
-            iconResId = R.drawable.shoppingcart,
-            title = "Управление закупками",
-            description = "Документы закупок и номенклатура",
-            sections = 3,
-            iconColor = gradient3, // Цвет иконки для третьей карточки
-            textColor = colorResource(id = R.color.blueFour),// Цвет текста с количеством разделов для третьей карточки
-            textBacColor = colorResource(id = R.color.blueFourBacround),
+            iconResId = R.drawable.wrench,
+            title = "Управление ремонтом",
+            description = "Виды ремонта, сдачи и возврат, сервисные центры",
+            sections = 4,
+            iconColor = gradient, // Цвет иконки для первой карточки
+            textColor = colorResource(id = R.color.orangeFour), // Цвет текста с количеством разделов для первой карточки
+            textBacColor = colorResource(id = R.color.orangeFourBacround),
             navController = navController
         )
+
+
+
     }
 }
 
