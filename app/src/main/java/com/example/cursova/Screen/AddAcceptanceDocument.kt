@@ -400,6 +400,7 @@ fun AddAcceptanceDocument(
                                         inventoryNumber = inventoryNumber,
                                         responsibleId = responsibleId,
                                         acceptanceDocumentId = 0,
+                                        creationDate=creationDate,
                                         status = "в зале"
                                     )
 

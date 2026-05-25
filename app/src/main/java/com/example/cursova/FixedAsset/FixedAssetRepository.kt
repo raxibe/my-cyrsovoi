@@ -19,4 +19,12 @@ class FixedAssetRepository @Inject constructor(
     suspend fun getAllFixedAssetsList(): List<FixedAsset> = fixedAssetDao.getAllFixedAssetsList()
 
     suspend fun updateFixedAssetStatus(id: Int, status: String) = fixedAssetDao.updateFixedAssetStatus(id, status)
+
+    suspend fun getFixedAssetsByIds(assetIds: List<Int>): List<FixedAsset> =
+        fixedAssetDao.getFixedAssetsByIds(assetIds)
+
+
+
+    suspend fun getFixedAssetsCreatedBefore(documentCreationDate: Long): List<FixedAsset> =
+        fixedAssetDao.getFixedAssetsCreatedBefore(documentCreationDate)
 }

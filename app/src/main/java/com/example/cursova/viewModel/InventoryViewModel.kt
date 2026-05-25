@@ -107,26 +107,33 @@ class InventoryViewModel @Inject constructor(
     }
 
 
+
     suspend fun getInventoryDocumentWithAllAssets(documentId: Int): Pair<InventoryDocument?, List<Pair<FixedAsset, Boolean>>> {
         return withContext(Dispatchers.IO) {
             // Получаем документ
-            val document = inventoryDocumentDao.getInventoryDocumentById(documentId)
-
-            // Получаем все активы
-            val allAssets = fixedAssetRepository.getAllFixedAssetsList()
+            val document = inventoryDocumentDao.getInventoryDocumentById(documentId) ?: run {
+                return@withContext null to emptyList()
+            }
 
             // Получаем элементы инвентаризации для этого документа
             val inventoryItems = inventoryItemDao.getInventoryItemsByDocumentId(documentId).first()
 
-            // Создаём список пар (актив, присутствует ли он)
-            val assetsWithStatus = allAssets.map { asset ->
-                val isPresent = inventoryItems.any { it.fixedAssetId == asset.id }
+            // Получаем все активы, которые существовали на момент создания документа
+            val assetsAtDocumentTime = fixedAssetRepository.getFixedAssetsCreatedBefore(document.creationDate)
+
+            // Создаём список пар (актив, статус присутствия)
+            val assetsWithStatus = assetsAtDocumentTime.map { asset ->
+                // Ищем запись для этого актива в инвентаризационных элементах документа
+                val inventoryItem = inventoryItems.find { it.fixedAssetId == asset.id }
+                // Если запись найдена — берём статус из неё, иначе считаем, что актив отсутствовал
+                val isPresent = inventoryItem?.isPresent ?: false
                 asset to isPresent
             }
 
             document to assetsWithStatus
         }
     }
+
 
 
 }

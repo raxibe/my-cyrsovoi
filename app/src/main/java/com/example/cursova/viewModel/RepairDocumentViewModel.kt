@@ -2,6 +2,7 @@ package com.example.cursova.viewModel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+
 import com.example.cursova.FixedAsset.FixedAssetRepository
 import com.example.cursova.RepairDocoment.RepairDocument
 import com.example.cursova.RepairDocoment.RepairDocumentRepository
@@ -18,7 +19,8 @@ import javax.inject.Inject
 @HiltViewModel
 class RepairDocumentViewModel @Inject constructor(
     private val repairDocumentRepository: RepairDocumentRepository,
-    private val fixedAssetRepository: FixedAssetRepository
+    private val fixedAssetRepository: FixedAssetRepository,
+    private val repository: RepairDocumentRepository
 ) : ViewModel() {
     val repairDocuments = repairDocumentRepository.getAllRepairDocuments()
         .stateIn(
@@ -54,4 +56,8 @@ class RepairDocumentViewModel @Inject constructor(
         val maxId = repairDocumentRepository.getMaxDocumentId() ?: 0
         return "РМ-${maxId + 1}-${SimpleDateFormat("yyyy", Locale.getDefault()).format(Date())}"
     }
+
+
+
+
 }

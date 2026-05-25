@@ -85,7 +85,7 @@ fun AcceptanceDocuments(
 
         // Создаём стили для заголовков и данных
         val headerStyle = workbook.createCellStyle().apply {
-            fillForegroundColor = IndexedColors.LIGHT_BLUE.getIndex()
+            //fillForegroundColor = IndexedColors.LIGHT_BLUE.getIndex()
             fillPattern = FillPatternType.SOLID_FOREGROUND
             setBorderBottom(BorderStyle.THIN)
             setBorderLeft(BorderStyle.THIN)

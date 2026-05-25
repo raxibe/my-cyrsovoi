@@ -32,7 +32,12 @@ interface FixedAssetDao {
     @Query("SELECT * FROM fixed_assets")
     suspend fun getAllFixedAssetsList(): List<FixedAsset>
 
+    @Query("SELECT * FROM fixed_assets WHERE id IN (:assetIds)")
+    suspend fun getFixedAssetsByIds(assetIds: List<Int>): List<FixedAsset>
 
+
+    @Query("SELECT * FROM fixed_assets WHERE creationDate <= :documentCreationDate")
+    suspend fun getFixedAssetsCreatedBefore(documentCreationDate: Long): List<FixedAsset>
 
 
 }

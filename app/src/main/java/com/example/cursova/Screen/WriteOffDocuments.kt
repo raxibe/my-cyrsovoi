@@ -102,7 +102,7 @@ fun WriteOffDocuments(
 
         // Создаём стили для заголовков и данных
         val headerStyle = workbook.createCellStyle().apply {
-            fillForegroundColor = IndexedColors.LIGHT_BLUE.getIndex()
+            //fillForegroundColor = IndexedColors.LIGHT_BLUE.getIndex()
             fillPattern = FillPatternType.SOLID_FOREGROUND
             setBorderBottom(BorderStyle.THIN)
             setBorderLeft(BorderStyle.THIN)
@@ -270,88 +270,88 @@ fun WriteOffDocuments(
     }
 }
 
-    @Composable
-    fun WriteOffDocumentCard(
-        writeOffDocument: WriteOffDocument,
-        fixedAssetName: String,
-        inventoryNumber: String,
-        onDeleteClick: () -> Unit
+@Composable
+fun WriteOffDocumentCard(
+    writeOffDocument: WriteOffDocument,
+    fixedAssetName: String,
+    inventoryNumber: String,
+    onDeleteClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val fileManager = remember(context) { FileManager(context) } // Создаём FileManager
+
+    val formattedDate = remember(writeOffDocument.creationDate) {
+        SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
+            .format(Date(writeOffDocument.creationDate))
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(8.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
-        val context = LocalContext.current
-        val fileManager = remember(context) { FileManager(context) } // Создаём FileManager
-
-        val formattedDate = remember(writeOffDocument.creationDate) {
-            SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault())
-                .format(Date(writeOffDocument.creationDate))
-        }
-
-        Card(
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(8.dp),
-            elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+                .background(Color.White)
         ) {
-            Box(
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.White)
+                    .padding(20.dp)
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp)
-                ) {
-                    // Блок с фото (если есть)
-                    if (writeOffDocument.photoPath != null) {
-                        val photoUri = fileManager.getFileUri(writeOffDocument.photoPath)
-                        if (photoUri != null) {
-                            Box(
-                                modifier = Modifier
-                                    .size(80.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                            ) {
-                                Image(
-                                    painter = rememberAsyncImagePainter(model = photoUri),
-                                    contentDescription = "Фото неисправности",
-                                    modifier = Modifier.fillMaxSize(),
-                                    contentScale = ContentScale.Crop
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(16.dp))
+                // Блок с фото (если есть)
+                if (writeOffDocument.photoPath != null) {
+                    val photoUri = fileManager.getFileUri(writeOffDocument.photoPath)
+                    if (photoUri != null) {
+                        Box(
+                            modifier = Modifier
+                                .size(80.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                        ) {
+                            Image(
+                                painter = rememberAsyncImagePainter(model = photoUri),
+                                contentDescription = "Фото неисправности",
+                                modifier = Modifier.fillMaxSize(),
+                                contentScale = ContentScale.Crop
+                            )
                         }
+                        Spacer(modifier = Modifier.width(16.dp))
                     }
+                }
 
 // Колонку с текстом
-                    Column(
-                        horizontalAlignment = Alignment.Start,
-                        modifier = Modifier
-                            .weight(1f)
-                    ) {
-                        Text(
-                            text = "Документ списания №${writeOffDocument.documentNumber}",
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Дата: $formattedDate",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Text(
-                            text = "Основное средство: $fixedAssetName ($inventoryNumber)",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Text(
-                            text = "Причина: ${writeOffDocument.reason}",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                    }
+                Column(
+                    horizontalAlignment = Alignment.Start,
+                    modifier = Modifier
+                        .weight(1f)
+                ) {
+                    Text(
+                        text = "Документ списания №${writeOffDocument.documentNumber}",
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "Дата: $formattedDate",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "Основное средство: $fixedAssetName ($inventoryNumber)",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "Причина: ${writeOffDocument.reason}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
 
 // Кнопка удаления
 
-                }
             }
         }
     }
+}
 
 

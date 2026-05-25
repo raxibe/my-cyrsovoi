@@ -9,6 +9,7 @@ data class FixedAsset(
     val name: String, // Наименование оборудования
     val inventoryNumber: String, // Инвентарный номер
     val responsibleId: Int, // ID материально-ответственного лица
-    val acceptanceDocumentId: Int, // ID документа принятия к учету
+    val acceptanceDocumentId: Int,// ID документа принятия к учету
+    val creationDate: Long,
     val status: String = "в зале" // Состояние инвентаря: "в зале", "в ремонте", "непригодно в использовании", "списано"
 )
